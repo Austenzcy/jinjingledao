@@ -212,7 +212,9 @@ query.oninput=showWords;for(const e of ['wheel','touchstart'])words.addEventList
 function preview(d){
  const url=file(d,'pdf'),pane=$('#display');
  $('#pdfTitle').textContent=d.n+' · '+d.s.length+' 页';$('#direct').href=url;setDownload($('#get'),d,'pdf');
- let pages=navigator.pdfViewerEnabled===false||window.matchMedia('(max-width: 750px)').matches;
+ // Some embedded browsers advertise PDF support but show an empty iframe.
+ let pages=true;
+ $('#switch').hidden=navigator.pdfViewerEnabled===false;
  function draw(){
   pane.replaceChildren();pane.scrollTop=0;
   $('#switch').textContent=pages?'PDF 视图':'逐页查看';
@@ -220,7 +222,12 @@ function preview(d){
    const f=create('iframe');f.title=d.n+' 演示文稿 PDF';f.src=url+'#view=FitH';pane.append(f);
   }else{
    let box=add(pane,'div','','stack');
-   d.s.forEach(([t,label],k)=>{add(box,'p',pad(k+1)+' / '+d.s.length+'　'+label.replace(/^\d+[A-Z]? +/,''));let a=add(box,'a','');a.href=file(d,'image',k);a.target='_blank';a.rel='noopener';let im=create('img');im.loading='lazy';im.alt=label;im.style.aspectRatio='16 / 9';im.style.objectFit='contain';im.src=a.href;a.append(im)});
+   d.s.forEach(([t,label],k)=>{
+    const cue=t>=d.d-.3?'换场':stamp(t);
+    add(box,'p',pad(k+1)+' / '+d.s.length+'　'+label.replace(/^\d+[A-Z]? +/,'')+'　·　'+cue);
+    let a=add(box,'a','');a.href=file(d,'image',k);a.target='_blank';a.rel='noopener';
+    let im=create('img');im.loading=k===0?'eager':'lazy';im.alt=label;im.style.aspectRatio='16 / 9';im.style.objectFit='contain';im.src=a.href;a.append(im)
+   });
   }
  }
  $('#switch').onclick=()=>{pages=!pages;draw()};reader.showModal();draw();
